@@ -28,6 +28,7 @@ namespace Inzynierka.Models
         public StatusZasobu Status { get; set; } = StatusZasobu.Oczekujacy;
 
         // Klucze obce
+        [Display(Name = "Kategoria")]
         public int KategoriaId { get; set; }
         public Kategoria Kategoria { get; set; } = null!;
 

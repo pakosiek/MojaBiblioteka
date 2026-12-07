@@ -51,19 +51,25 @@ The project was developed as an engineering thesis. It combines catalog manageme
 ### Requirements
 
 - .NET 10 SDK
-- PostgreSQL
-- Cloudinary account for image uploads
-- Brevo API key for account emails
+- PostgreSQL (local instance or Docker)
+- *(Optional)* Cloudinary account for image uploads
+- *(Optional)* Brevo API key for account emails
 
 ### Configuration
 
 Configure these values in your local environment. Do not commit credentials to the repository.
 
-| Variable | Purpose |
-| --- | --- |
-| `ConnectionStrings__DefaultConnection` | PostgreSQL connection string |
-| `CLOUDINARY_URL` | Cloudinary image storage |
-| `BREVO_API_KEY` | Sending account emails through Brevo |
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `ConnectionStrings__DefaultConnection` | Yes | PostgreSQL connection string |
+| `CLOUDINARY_URL` | No | Cloudinary image storage (required only for uploading covers and avatars) |
+| `BREVO_API_KEY` | No | Sending account emails through Brevo |
+
+Example setup in PowerShell:
+
+```powershell
+$env:ConnectionStrings__DefaultConnection="Host=localhost;Port=5432;Database=mojabiblioteka;Username=postgres;Password=postgres"
+```
 
 ### Start the application
 
@@ -71,11 +77,12 @@ Run the following commands from the repository root after setting the required c
 
 ```bash
 dotnet restore Inzynierka/Inzynierka.csproj
-dotnet ef database update --project Inzynierka/Inzynierka.csproj
 dotnet run --project Inzynierka/Inzynierka.csproj
 ```
 
-The application will print its local address in the terminal. The data seeder adds sample catalog entries after the database schema has been initialized.
+The application will print its local address in the terminal. On startup, database migrations are applied automatically and the data seeder populates categories, sample catalog entries, and character relationships.
+
+On first startup, the application creates a local administrator account for development. Configure a unique password before running the application. Do not use the development account in a deployed environment.
 
 ## Project structure
 

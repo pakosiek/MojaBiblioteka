@@ -92,7 +92,7 @@ namespace Inzynierka.Controllers
 
             // Pobieramy TYLKO główne wątki. Sortujemy po popularności (łapki w górę), a w przypadku remisu - najnowsze na górze.
             var queryGlowne = _context.Komentarze
-                .Where(k => k.ZasobCyfrowyId == id && k.KomentarzNadrzednyId == null)
+                .Where(k => k.ZasobCyfrowyId == id && k.KomentarzNadrzednyId == null && !k.CzyUkryty)
                 // Sortuje po łącznej sumie wszystkich oddanych głosów na dany komentarz
                 .OrderByDescending(k => k.Reakcje.Count)
                 .ThenByDescending(k => k.DataDodania);
@@ -117,7 +117,7 @@ namespace Inzynierka.Controllers
             foreach (var komentarz in pobraneGlowne)
             {
                 var najlepszaOdpowiedz = await _context.Komentarze
-                    .Where(k => k.KomentarzNadrzednyId == komentarz.Id)
+                    .Where(k => k.KomentarzNadrzednyId == komentarz.Id && !k.CzyUkryty)
                     .OrderByDescending(k => k.Reakcje.Count(r => r.CzyPozytywna))
                     .ThenByDescending(k => k.DataDodania)
                     .Include(k => k.Uzytkownik)
@@ -127,10 +127,10 @@ namespace Inzynierka.Controllers
                 {
                     wyselekcjonowaneKomentarze.Add(najlepszaOdpowiedz);
                     liczbyOdpowiedzi[najlepszaOdpowiedz.Id] = await _context.Komentarze
-                        .CountAsync(k => k.KomentarzNadrzednyId == najlepszaOdpowiedz.Id);
+                        .CountAsync(k => k.KomentarzNadrzednyId == najlepszaOdpowiedz.Id && !k.CzyUkryty);
                 }
                 liczbyOdpowiedzi[komentarz.Id] = await _context.Komentarze
-                    .CountAsync(k => k.KomentarzNadrzednyId == komentarz.Id);
+                    .CountAsync(k => k.KomentarzNadrzednyId == komentarz.Id && !k.CzyUkryty);
             }
 
             zasobCyfrowy.Komentarze = wyselekcjonowaneKomentarze;
@@ -1574,7 +1574,9 @@ namespace Inzynierka.Controllers
                 return NotFound();
 
             var odpowiedzi = await _context.Komentarze
-                .Where(k => k.ZasobCyfrowyId == komentarz.ZasobCyfrowyId && k.KomentarzNadrzednyId == komentarzId && (!pominId.HasValue || k.Id != pominId.Value))
+                .Where(k => k.ZasobCyfrowyId == komentarz.ZasobCyfrowyId &&
+                    k.KomentarzNadrzednyId == komentarzId && !k.CzyUkryty &&
+                    (!pominId.HasValue || k.Id != pominId.Value))
                 .OrderByDescending(k => k.Reakcje.Count(r => r.CzyPozytywna))
                 .ThenByDescending(k => k.DataDodania)
                 .Select(k => new
@@ -1585,10 +1587,10 @@ namespace Inzynierka.Controllers
                     nick = k.Uzytkownik.Pseudonim ?? k.Uzytkownik.UserName,
                     awatar = k.Uzytkownik.SciezkaAwatara,
                     dataDodania = k.DataDodania,
-                    k.CzyUkryty,
                     likes = k.Reakcje.Count(r => r.CzyPozytywna),
                     dislikes = k.Reakcje.Count(r => !r.CzyPozytywna),
-                    liczbaOdpowiedzi = _context.Komentarze.Count(odpowiedz => odpowiedz.KomentarzNadrzednyId == k.Id)
+                    liczbaOdpowiedzi = _context.Komentarze.Count(odpowiedz =>
+                        odpowiedz.KomentarzNadrzednyId == k.Id && !odpowiedz.CzyUkryty)
                 })
                 .ToListAsync();
 

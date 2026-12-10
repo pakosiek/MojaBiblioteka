@@ -345,12 +345,6 @@
 
                                         <small class="text-muted">@kom.DataDodania.ToLocalTime().ToString("dd MMM yyyy, HH:mm")</small>
                                     </div>
-                                    @if (kom.CzyUkryty)
-                                    {
-                                        <div class="card-body py-3 text-muted fst-italic"><i class="bi bi-eye-slash me-1"></i> Ten komentarz został ukryty przez moderatora.</div>
-                                    }
-                                    else
-                                    {
                                     <div class="card-body py-3">
 
                                         <div class="card-text mb-0 comment-content text-break" id="comment-text-@kom.Id">@kom.Tresc</div>
@@ -401,7 +395,6 @@
                                             </form>
                                         </div>
                                     </div>
-                                                                    }
                                 </div>
                             </div>
 
@@ -585,6 +578,8 @@
         }
         // Buduje element odpowiedzi z tekstu zakodowanego przez textContent.
         function utworzOdpowiedz(data, poziom) {
+            if (data.czyUkryty) return null;
+
             var wrapper = document.createElement('div');
             wrapper.className = 'ms-4 border-start border-secondary ps-3 mt-3';
 
@@ -604,34 +599,32 @@
             tresc.className = 'card-body py-3';
             var tekst = document.createElement('p');
             tekst.className = 'mb-2 text-break';
-            tekst.textContent = data.czyUkryty ? 'Ten komentarz został ukryty przez moderatora.' : data.tresc;
+            tekst.textContent = data.tresc;
             tresc.appendChild(tekst);
             var reakcje = document.createElement('small');
             reakcje.className = 'text-muted';
             reakcje.textContent = `👍 ${data.likes}   👎 ${data.dislikes}`;
             tresc.appendChild(reakcje);
 
-            if (!data.czyUkryty) {
-                var formularz = document.createElement('form');
-                formularz.action = '/ZasobCyfrowy/DodajKomentarz';
-                formularz.method = 'post';
-                formularz.className = 'd-flex gap-2 mt-3';
-                var token = document.querySelector('input[name="__RequestVerificationToken"]')?.value || '';
-                formularz.innerHTML = '<input type="hidden" name="__RequestVerificationToken">';
-                formularz.querySelector('input').value = token;
-                var idZasobu = document.createElement('input');
-                idZasobu.type = 'hidden'; idZasobu.name = 'zasobCyfrowyId'; idZasobu.value = '@Model.Id';
-                var idRodzica = document.createElement('input');
-                idRodzica.type = 'hidden'; idRodzica.name = 'komentarzNadrzednyId'; idRodzica.value = data.id;
-                var pole = document.createElement('input');
-                pole.type = 'text'; pole.name = 'tresc'; pole.required = true;
-                pole.className = 'form-control form-control-sm bg-dark text-light border-secondary';
-                pole.placeholder = 'Napisz odpowiedź...';
-                var wyslij = document.createElement('button');
-                wyslij.type = 'submit'; wyslij.className = 'btn btn-sm btn-primary'; wyslij.textContent = 'Odpowiedz';
-                formularz.append(idZasobu, idRodzica, pole, wyslij);
-                tresc.appendChild(formularz);
-            }
+            var formularz = document.createElement('form');
+            formularz.action = '/ZasobCyfrowy/DodajKomentarz';
+            formularz.method = 'post';
+            formularz.className = 'd-flex gap-2 mt-3';
+            var token = document.querySelector('input[name="__RequestVerificationToken"]')?.value || '';
+            formularz.innerHTML = '<input type="hidden" name="__RequestVerificationToken">';
+            formularz.querySelector('input').value = token;
+            var idZasobu = document.createElement('input');
+            idZasobu.type = 'hidden'; idZasobu.name = 'zasobCyfrowyId'; idZasobu.value = '@Model.Id';
+            var idRodzica = document.createElement('input');
+            idRodzica.type = 'hidden'; idRodzica.name = 'komentarzNadrzednyId'; idRodzica.value = data.id;
+            var pole = document.createElement('input');
+            pole.type = 'text'; pole.name = 'tresc'; pole.required = true;
+            pole.className = 'form-control form-control-sm bg-dark text-light border-secondary';
+            pole.placeholder = 'Napisz odpowiedź...';
+            var wyslij = document.createElement('button');
+            wyslij.type = 'submit'; wyslij.className = 'btn btn-sm btn-primary'; wyslij.textContent = 'Odpowiedz';
+            formularz.append(idZasobu, idRodzica, pole, wyslij);
+            tresc.appendChild(formularz);
 
             karta.append(naglowek, tresc);
             wrapper.appendChild(karta);
@@ -669,7 +662,10 @@
                     var response = await fetch(`/ZasobCyfrowy/PobierzOdpowiedzi?${query}`);
                     if (!response.ok) throw new Error('Nie udało się pobrać odpowiedzi.');
                     var odpowiedzi = await response.json();
-                    odpowiedzi.forEach(odpowiedz => kontener.appendChild(utworzOdpowiedz(odpowiedz, 1)));
+                    odpowiedzi.forEach(odpowiedz => {
+                        var element = utworzOdpowiedz(odpowiedz, 1);
+                        if (element) kontener.appendChild(element);
+                    });
                     przycisk.dataset.loaded = 'true';
                     przycisk.innerHTML = '<i class="bi bi-chevron-up"></i> Ukryj odpowiedzi';
                 } catch (error) {

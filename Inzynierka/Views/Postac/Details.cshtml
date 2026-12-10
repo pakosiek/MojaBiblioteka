@@ -86,7 +86,7 @@
             }
 
             <div class="mt-auto pt-3 border-top border-secondary">
-                <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary fw-bold px-4">Edytuj postać</a>
+                <a asp-action="Edit" asp-route-id="@Model.Id" asp-route-returnUrl="@ViewBag.ReturnUrl" class="btn btn-primary fw-bold px-4">Edytuj postać</a>
                 <a href="javascript:history.back()" class="btn btn-outline-secondary ms-2">Powrót</a>
             </div>
 

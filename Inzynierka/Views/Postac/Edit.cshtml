@@ -7,11 +7,19 @@
 @* Formularz zbiera zmiany danych postaci oraz propozycje zmian jej przypisań. *@
 <div class="d-flex justify-content-between align-items-center mb-4 mt-3">
     <h1>Edytuj Postać: <span class="text-primary">@Model.ImieINazwisko</span></h1>
-    <a asp-action="Index" class="btn btn-outline-secondary">Wróć do listy</a>
+    @if (ViewBag.ReturnUrl is string returnUrl && !string.IsNullOrWhiteSpace(returnUrl))
+    {
+        <a href="@returnUrl" class="btn btn-outline-secondary">Wróć do zasobu</a>
+    }
+    else
+    {
+        <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Wróć do postaci</a>
+    }
 </div>
 
 @* Jedno wysłanie przekazuje dane podstawowe i zmiany przypisań do moderacji. *@
 <form id="edycjaPostaciForm" asp-action="Edit" method="post" enctype="multipart/form-data">
+    <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
     <div class="row">
         <div class="col-md-6 mb-4">
             <div class="card bg-dark border-secondary">

@@ -214,7 +214,7 @@
                                     }
                                 </div>
                                 <div class="p-2 d-flex flex-column justify-content-center">
-                                    <a asp-controller="Postac" asp-action="Details" asp-route-id="@pz.PostacId" class="text-primary text-decoration-none fw-bold" style="font-size: 0.95em;">
+                                    <a asp-controller="Postac" asp-action="Details" asp-route-id="@pz.PostacId" asp-route-returnUrl="@Url.Action("Details", "ZasobCyfrowy", new { id = Model.Id })" class="text-primary text-decoration-none fw-bold" style="font-size: 0.95em;">
                                         @pz.Postac.ImieINazwisko
                                     </a>
                                     <span class="text-light small mt-1">@pz.Rola</span>

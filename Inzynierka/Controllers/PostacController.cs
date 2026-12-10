@@ -67,7 +67,7 @@ public class PostacController : Controller
 
     // Prezentuje zatwierdzoną postać wraz z jej zatwierdzonymi przypisaniami do zasobów.
     [AllowAnonymous]
-    public async Task<IActionResult> Details(int? id, int? zasobCyfrowyId)
+    public async Task<IActionResult> Details(int? id, int? zasobCyfrowyId, string? returnUrl)
     {
         if (id == null)
             return NotFound();
@@ -108,6 +108,7 @@ public class PostacController : Controller
         ViewBag.UlubioneZasobyIds = ulubioneZasobyIds;
         ViewBag.WybranyZasobId = wybranyZasobId;
         ViewBag.IsFavorite = ulubioneZasobyIds.Contains(wybranyZasobId);
+        ViewBag.ReturnUrl = Url.IsLocalUrl(returnUrl) ? returnUrl : null;
 
         ViewBag.PodgladZdjecia = administrator && postac.SciezkaZdjecia?.StartsWith(OczekujaceZdjeciePrefix, StringComparison.Ordinal) == true
             ? Url.Action(nameof(PodgladPostaci), new { id = postac.Id })
@@ -194,7 +195,7 @@ public class PostacController : Controller
 
     // Przygotowuje formularz edycji oraz pobiera zatwierdzone i oczekujące przypisania.
     [Authorize]
-    public async Task<IActionResult> Edit(int? id)
+    public async Task<IActionResult> Edit(int? id, string? returnUrl)
     {
         if (id == null)
         {
@@ -225,6 +226,7 @@ public class PostacController : Controller
             .Where(e => e.PostacId == postac.Id && e.Status == Inzynierka.Models.StatusZasobu.Oczekujacy)
             .OrderByDescending(e => e.DataZgloszenia)
             .FirstOrDefaultAsync();
+        ViewBag.ReturnUrl = Url.IsLocalUrl(returnUrl) ? returnUrl : null;
 
         return View(postac);
     }
@@ -239,7 +241,8 @@ public class PostacController : Controller
         IFormFile? NoweZdjecie,
         int[]? utrzymaneZasobyIds,
         int[]? noweZasobyIds,
-        string[]? noweRole)
+        string[]? noweRole,
+        string? returnUrl)
     {
         if (id != postacFormularz.Id) return NotFound();
 
@@ -263,7 +266,7 @@ public class PostacController : Controller
                 catch (Exception ex) when (ex is InvalidDataException or InvalidOperationException)
                 {
                     ModelState.AddModelError(nameof(NoweZdjecie), ex.Message);
-                    return await WidokEdycjiZBledami(postacFormularz, id);
+                    return await WidokEdycjiZBledami(postacFormularz, id, returnUrl);
                 }
             }
 
@@ -273,7 +276,7 @@ public class PostacController : Controller
             {
                 await UsunOczekujaceZdjecie(proponowaneZdjecie);
                 TempData["ErrorMessage"] = "Nie udało się odczytać ról nowych przypisań. Odśwież formularz i spróbuj ponownie.";
-                return RedirectToAction(nameof(Edit), new { id });
+                return RedirectToAction(nameof(Edit), new { id, returnUrl = BezpiecznyAdresPowrotu(returnUrl) });
             }
 
             var utrzymaneIds = (utrzymaneZasobyIds ?? Array.Empty<int>()).ToHashSet();
@@ -300,7 +303,7 @@ public class PostacController : Controller
             {
                 await UsunOczekujaceZdjecie(proponowaneZdjecie);
                 TempData["ErrorMessage"] = "Jedno z wybranych przypisań jest nieprawidłowe albo już istnieje. Odśwież formularz i spróbuj ponownie.";
-                return RedirectToAction(nameof(Edit), new { id });
+                return RedirectToAction(nameof(Edit), new { id, returnUrl = BezpiecznyAdresPowrotu(returnUrl) });
             }
 
             bool edycjaMaZmiany = DodajPropozycjeEdycji(postacWBazie, postacFormularz, proponowaneZdjecie);
@@ -320,7 +323,7 @@ public class PostacController : Controller
             {
                 await UsunOczekujaceZdjecie(proponowaneZdjecie);
                 TempData["ErrorMessage"] = "Nie wprowadzono żadnych zmian.";
-                return RedirectToAction(nameof(Edit), new { id });
+                return RedirectToAction(nameof(Edit), new { id, returnUrl = BezpiecznyAdresPowrotu(returnUrl) });
             }
 
             try { await _context.SaveChangesAsync(); }
@@ -328,14 +331,14 @@ public class PostacController : Controller
             {
                 await UsunOczekujaceZdjecie(proponowaneZdjecie);
                 TempData["ErrorMessage"] = "Nie udało się zapisać zgłoszonych zmian.";
-                return RedirectToAction(nameof(Edit), new { id });
+                return RedirectToAction(nameof(Edit), new { id, returnUrl = BezpiecznyAdresPowrotu(returnUrl) });
             }
 
             TempData["SuccessMessage"] = "Propozycja zmian postaci i przypisań została wysłana do administratora i oczekuje na weryfikację.";
-            return RedirectToAction(nameof(Edit), new { id = postacWBazie.Id });
+            return RedirectToAction(nameof(Edit), new { id = postacWBazie.Id, returnUrl = BezpiecznyAdresPowrotu(returnUrl) });
         }
 
-        return await WidokEdycjiZBledami(postacFormularz, id);
+        return await WidokEdycjiZBledami(postacFormularz, id, returnUrl);
     }
 
     // Wyszukuje zatwierdzone zasoby, do których postać może zostać zgłoszona.
@@ -1171,7 +1174,7 @@ public class PostacController : Controller
     }
 
     // Odtwarza formularz edycji z danymi postaci po nieudanej walidacji.
-    private async Task<IActionResult> WidokEdycjiZBledami(Postac postacFormularz, int id)
+    private async Task<IActionResult> WidokEdycjiZBledami(Postac postacFormularz, int id, string? returnUrl)
     {
         bool administrator = User.IsInRole("Admin");
         var postac = await _context.Postacie
@@ -1186,7 +1189,14 @@ public class PostacController : Controller
 
         postacFormularz.SciezkaZdjecia = postac.SciezkaZdjecia;
         postacFormularz.PostaciZasobow = postac.PostaciZasobow;
+        ViewBag.ReturnUrl = BezpiecznyAdresPowrotu(returnUrl);
         return View("Edit", postacFormularz);
+    }
+
+    // Ogranicza adres powrotu do ścieżek lokalnych aplikacji.
+    private string? BezpiecznyAdresPowrotu(string? returnUrl)
+    {
+        return Url.IsLocalUrl(returnUrl) ? returnUrl : null;
     }
 
     // Tworzy oczekującą propozycję tylko wtedy, gdy użytkownik zmienił co najmniej jedno pole.

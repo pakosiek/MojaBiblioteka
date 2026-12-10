@@ -943,11 +943,13 @@ public class PostacController : Controller
         return Json(new { success = true, isFavorite = czyDodano });
     }
     // Wyświetla ranking zatwierdzonych postaci powiązanych z zatwierdzonymi zasobami kategorii.
-    public async Task<IActionResult> Ranking(string kategoria = "GRA")
+    public async Task<IActionResult> Ranking(string kategoria = "GRA", int page = 1)
     {
+        const int pageSize = 50;
+        page = Math.Max(1, page);
         ViewBag.Kategoria = kategoria.ToUpper();
 
-        var postacie = await _context.Postacie
+        var rankingQuery = _context.Postacie
             .Include(p => p.UlubionePostacie.Where(u =>
                 u.PrzypisaniePostaci != null &&
                 u.PrzypisaniePostaci.StatusPrzypisania == Inzynierka.Models.StatusZasobu.Zatwierdzony &&
@@ -976,7 +978,16 @@ public class PostacController : Controller
                 .Select(u => u.UzytkownikId)
                 .Distinct()
                 .Count())
-            .Take(100)
+            ;
+
+        var totalItems = await rankingQuery.CountAsync();
+        var totalPages = Math.Max(1, (int)Math.Ceiling(totalItems / (double)pageSize));
+        page = Math.Min(page, totalPages);
+        ViewBag.Page = page;
+        ViewBag.TotalPages = totalPages;
+        var postacie = await rankingQuery
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
             .ToListAsync();
 
         return View(postacie);

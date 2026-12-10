@@ -23,7 +23,7 @@ namespace Inzynierka.Controllers
         }
 
         // Wyświetla najwyżej oceniane zasoby z wybranej kategorii.
-        public async Task<IActionResult> Top(string kategoria)
+        public async Task<IActionResult> Top(string kategoria, int page = 1)
         {
             if (string.IsNullOrEmpty(kategoria) || !KategoriePubliczne.Contains(kategoria))
             {
@@ -32,7 +32,9 @@ namespace Inzynierka.Controllers
 
             ViewBag.Kategoria = kategoria.ToUpper();
 
-            var topZasoby = await _context.ZasobyCyfrowe
+            const int pageSize = 50;
+            page = Math.Max(1, page);
+            var rankingQuery = _context.ZasobyCyfrowe
                 .Include(z => z.Kategoria)
                 .Where(z => z.Kategoria.Nazwa.ToUpper() == kategoria.ToUpper())
                 .Select(z => new ZasobRankingViewModel
@@ -47,8 +49,16 @@ namespace Inzynierka.Controllers
                 // Zasoby bez ocen nie trafiają do rankingu; przy remisie decyduje liczba głosów.
                 .Where(z => z.LiczbaGlosow > 0)
                 .OrderByDescending(z => z.SredniaOcena)
-                .ThenByDescending(z => z.LiczbaGlosow)
-                .Take(50)
+                .ThenByDescending(z => z.LiczbaGlosow);
+
+            var totalItems = await rankingQuery.CountAsync();
+            var totalPages = Math.Max(1, (int)Math.Ceiling(totalItems / (double)pageSize));
+            page = Math.Min(page, totalPages);
+            ViewBag.Page = page;
+            ViewBag.TotalPages = totalPages;
+            var topZasoby = await rankingQuery
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
                 .ToListAsync();
 
             if (User.Identity?.IsAuthenticated == true)

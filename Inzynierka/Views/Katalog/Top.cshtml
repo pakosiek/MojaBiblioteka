@@ -37,7 +37,7 @@
                 </thead>
                 <tbody>
                     @{
-                        int rank = 1;
+                        int rank = ((int)ViewBag.Page - 1) * 50 + 1;
                     }
                     @foreach (var item in Model)
                     {
@@ -102,5 +102,24 @@
                 </tbody>
             </table>
         </div>
+        @if ((int)ViewBag.TotalPages > 1)
+        {
+            <nav class="mt-4" aria-label="Strony rankingu">
+                <ul class="pagination justify-content-center">
+                    <li class="page-item @((int)ViewBag.Page <= 1 ? "disabled" : "")">
+                        <a class="page-link" asp-action="Top" asp-route-kategoria="@ViewBag.Kategoria" asp-route-page="@((int)ViewBag.Page - 1)">Poprzednia</a>
+                    </li>
+                    @for (var numer = 1; numer <= (int)ViewBag.TotalPages; numer++)
+                    {
+                        <li class="page-item @(numer == (int)ViewBag.Page ? "active" : "")">
+                            <a class="page-link" asp-action="Top" asp-route-kategoria="@ViewBag.Kategoria" asp-route-page="@numer">@numer</a>
+                        </li>
+                    }
+                    <li class="page-item @((int)ViewBag.Page >= (int)ViewBag.TotalPages ? "disabled" : "")">
+                        <a class="page-link" asp-action="Top" asp-route-kategoria="@ViewBag.Kategoria" asp-route-page="@((int)ViewBag.Page + 1)">Następna</a>
+                    </li>
+                </ul>
+            </nav>
+        }
     }
 </div>

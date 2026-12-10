@@ -33,7 +33,8 @@ namespace Inzynierka.Controllers
                     .Include(z => z.Oceny)
                     .Where(z => z.Status == StatusZasobu.Zatwierdzony &&
                         (z.Tytul.Contains(fraza) ||
-                         (z.TytulyAlternatywne != null && z.TytulyAlternatywne.Contains(fraza))))
+                         (z.TytulyAlternatywne != null && z.TytulyAlternatywne.Contains(fraza)) ||
+                         z.SlowaKluczowe.Any(sk => sk.Slowo.Contains(fraza))))
                     .OrderBy(z => z.Tytul)
                     .Take(100)
                     .ToListAsync();
@@ -70,7 +71,8 @@ namespace Inzynierka.Controllers
             page = Math.Max(1, page);
             var rankingQuery = _context.ZasobyCyfrowe
                 .Include(z => z.Kategoria)
-                .Where(z => z.Kategoria.Nazwa.ToUpper() == kategoria.ToUpper())
+                .Where(z => z.Kategoria.Nazwa.ToUpper() == kategoria.ToUpper() &&
+                            z.Status == StatusZasobu.Zatwierdzony)
                 .Select(z => new ZasobRankingViewModel
                 {
                     Zasob = z,
@@ -412,7 +414,8 @@ namespace Inzynierka.Controllers
                     query = query.Where(z =>
                         z.Tytul.Contains(szukanaFraza) ||
                         (z.TytulyAlternatywne != null &&
-                         z.TytulyAlternatywne.Contains(szukanaFraza)));
+                         z.TytulyAlternatywne.Contains(szukanaFraza)) ||
+                        z.SlowaKluczowe.Any(sk => sk.Slowo.Contains(szukanaFraza)));
                 }
 
                 if (wybraneGatunki != null && wybraneGatunki.Any())

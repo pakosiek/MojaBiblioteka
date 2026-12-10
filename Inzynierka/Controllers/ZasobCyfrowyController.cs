@@ -382,8 +382,8 @@ namespace Inzynierka.Controllers
                 {
                     if (oczekujacaOkladka != null)
                         await BezpiecznieUsunOczekujacaOkladke(oczekujacaOkladka);
-                    // Koniec z cichym połykaniem błędów! Teraz od razu zobaczysz, co poszło nie tak.
-                    TempData["ErrorMessage"] = "Wystąpił błąd podczas zapisu: " + (ex.InnerException?.Message ?? ex.Message);
+                    _logger.LogError(ex, "Nie udało się zapisać propozycji edycji zasobu {ZasobId}.", zasobCyfrowy.Id);
+                    TempData["ErrorMessage"] = "Wystąpił błąd podczas zapisywania zgłoszenia. Spróbuj ponownie.";
                 }
 
                 return RedirectToAction("Details", new { id = zasobCyfrowy.Id });

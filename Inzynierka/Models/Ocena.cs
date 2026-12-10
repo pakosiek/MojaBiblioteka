@@ -7,7 +7,7 @@ namespace Inzynierka.Models
         public int Id { get; set; }
 
         // Wymuszenie skali ocen
-        [Range(1, 10)]
+        [Range(0, 10)]
         public int Wartosc { get; set; }
         public DateTime DataWystawienia { get; set; }
         // Identyfikator statusu postępu użytkownika (1 = W trakcie, 2 = Ukończone, 3 = Wstrzymane, 4 = Porzucone 5 = Planowane).

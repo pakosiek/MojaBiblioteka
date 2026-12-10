@@ -130,18 +130,29 @@ using (var scope = app.Services.CreateScope())
     // Jeśli baza jest całkowicie pusta, tworzy konto techniczne, aby DataSeeder mógł przypisać do niego zasoby.
     if (!await userManager.Users.AnyAsync())
     {
-        var adminUser = new ApplicationUser
-        {
-            UserName = "admin@mojabiblioteka.local",
-            Email = "admin@mojabiblioteka.local",
-            EmailConfirmed = true,
-            Pseudonim = "Administrator"
-        };
+        var adminEmail = builder.Configuration["AdminSeed:Email"];
+        var adminPassword = builder.Configuration["AdminSeed:Password"];
 
-        var result = await userManager.CreateAsync(adminUser, "Admin123!");
-        if (result.Succeeded)
+        if (!string.IsNullOrWhiteSpace(adminEmail) && !string.IsNullOrWhiteSpace(adminPassword))
         {
-            await userManager.AddToRoleAsync(adminUser, "Admin");
+            var adminUser = new ApplicationUser
+            {
+                UserName = adminEmail,
+                Email = adminEmail,
+                EmailConfirmed = true,
+                Pseudonim = "Administrator"
+            };
+
+            var result = await userManager.CreateAsync(adminUser, adminPassword);
+            if (result.Succeeded)
+            {
+                await userManager.AddToRoleAsync(adminUser, "Admin");
+            }
+            else
+            {
+                var errors = string.Join("; ", result.Errors.Select(error => error.Description));
+                throw new InvalidOperationException($"Nie udało się utworzyć konta administratora startowego: {errors}");
+            }
         }
     }
 }

@@ -64,3 +64,13 @@ body {
 .form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
   text-align: start;
 }
+
+#global-search-form {
+  width: clamp(220px, 22vw, 320px);
+}
+
+@media (max-width: 575.98px) {
+  #global-search-form {
+    width: 100%;
+  }
+}

@@ -254,7 +254,8 @@
             }
 
             timeout = setTimeout(() => {
-                fetch(`/ZasobCyfrowy/SearchSuggestions?term=${encodeURIComponent(query)}`)
+                const category = document.querySelector('input[name="kategoria"]')?.value || "";
+                fetch(`/ZasobCyfrowy/SearchSuggestions?term=${encodeURIComponent(query)}&kategoria=${encodeURIComponent(category)}`)
                     .then(response => response.json())
                     .then(data => {
                         suggestionsBox.innerHTML = "";

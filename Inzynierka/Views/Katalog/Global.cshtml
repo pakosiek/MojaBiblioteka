@@ -1,0 +1,47 @@
+@model List<Inzynierka.ViewModels.ZasobRankingViewModel>
+@{
+    ViewData["Title"] = "Wyszukiwanie globalne";
+    var fraza = ViewBag.SzukanaFraza as string;
+}
+
+<div class="container mt-4">
+    <h1 class="h3 text-light mb-3">Wyszukiwanie we wszystkich kategoriach</h1>
+
+    <form asp-action="Global" method="get" class="mb-4">
+        <div class="input-group shadow-sm">
+            <input type="search" name="szukanaFraza" value="@fraza" class="form-control bg-dark text-light border-secondary" placeholder="Wpisz tytuł filmu, gry, książki, serialu lub utworu" autofocus />
+            <button type="submit" class="btn btn-primary fw-bold">Szukaj</button>
+        </div>
+    </form>
+
+    @if (string.IsNullOrWhiteSpace(fraza))
+    {
+        <p class="text-muted">Wpisz tytuł, aby wyszukać zatwierdzone pozycje w całym katalogu.</p>
+    }
+    else if (Model.Count == 0)
+    {
+        <div class="alert alert-secondary bg-dark text-light border-secondary">Nie znaleziono pozycji pasujących do „@fraza”.</div>
+    }
+    else
+    {
+        <p class="text-muted">Wyniki dla „@fraza” (maksymalnie 100 pozycji):</p>
+        <div class="list-group shadow-sm">
+            @foreach (var wynik in Model)
+            {
+                <a asp-controller="ZasobCyfrowy" asp-action="Details" asp-route-id="@wynik.Zasob.Id"
+                   class="list-group-item list-group-item-action bg-dark text-light border-secondary d-flex align-items-center gap-3">
+                    <img src="@(string.IsNullOrWhiteSpace(wynik.Zasob.SciezkaOkladki) ? "/images/default_cover.png" : wynik.Zasob.SciezkaOkladki)"
+                         alt="Okładka: @wynik.Zasob.Tytul" style="width: 46px; height: 62px; object-fit: cover;" />
+                    <span class="flex-grow-1">
+                        <strong class="d-block">@wynik.Zasob.Tytul</strong>
+                        <small class="text-info">@wynik.Zasob.Kategoria.Nazwa</small>
+                    </span>
+                    <span class="text-warning text-nowrap">
+                        ★ @(wynik.SredniaOcena > 0 ? wynik.SredniaOcena.ToString("0.00") : "—")
+                        <small class="text-muted">(@wynik.LiczbaGlosow)</small>
+                    </span>
+                </a>
+            }
+        </div>
+    }
+</div>

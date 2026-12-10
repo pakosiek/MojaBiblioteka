@@ -87,6 +87,15 @@
 
                     @* Menu administratora i partial konta znajdują się w prawej części nawigacji. *@
                     <ul class="navbar-nav ms-auto align-items-center gap-2">
+                        <li class="nav-item">
+                            <form id="global-search-form" asp-controller="Katalog" asp-action="Global" method="get" class="d-flex position-relative" role="search">
+                                <div class="input-group input-group-sm">
+                                    <input id="globalSearchInput" type="search" name="szukanaFraza" class="form-control bg-dark text-light border-secondary" placeholder="Szukaj we wszystkich kategoriach" autocomplete="off" aria-label="Szukaj we wszystkich kategoriach" />
+                                    <button class="btn btn-outline-info" type="submit" aria-label="Szukaj">Szukaj</button>
+                                </div>
+                                <div id="globalSearchSuggestions" class="list-group position-absolute top-100 start-0 w-100 shadow-lg" style="z-index: 1100; display: none; max-height: 360px; overflow-y: auto;"></div>
+                            </form>
+                        </li>
 
                         @if (User.IsInRole("Admin"))
                         {
@@ -152,6 +161,61 @@
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const input = document.getElementById("globalSearchInput");
+            const suggestions = document.getElementById("globalSearchSuggestions");
+            if (!input || !suggestions) return;
+
+            let timeout;
+            input.addEventListener("input", function () {
+                clearTimeout(timeout);
+                const phrase = input.value.trim();
+                if (phrase.length < 2) {
+                    suggestions.replaceChildren();
+                    suggestions.style.display = "none";
+                    return;
+                }
+
+                timeout = setTimeout(async () => {
+                    try {
+                        const response = await fetch(`/ZasobCyfrowy/SearchSuggestions?term=${encodeURIComponent(phrase)}`);
+                        if (!response.ok) return;
+                        const items = await response.json();
+                        if (input.value.trim() !== phrase) return;
+
+                        suggestions.replaceChildren();
+                        for (const item of items) {
+                            const link = document.createElement("a");
+                            link.href = `/ZasobCyfrowy/Details/${item.id}`;
+                            link.className = "list-group-item list-group-item-action bg-dark text-light border-secondary d-flex align-items-center gap-2";
+
+                            const image = document.createElement("img");
+                            image.src = item.okladka || "/images/default_cover.png";
+                            image.alt = "";
+                            image.width = 32;
+                            image.height = 44;
+                            image.style.objectFit = "cover";
+
+                            const label = document.createElement("span");
+                            label.textContent = `${item.tytul} · ${item.kategoria}`;
+                            link.append(image, label);
+                            suggestions.appendChild(link);
+                        }
+                        suggestions.style.display = items.length ? "block" : "none";
+                    } catch (error) {
+                        console.error("Nie udało się pobrać podpowiedzi wyszukiwania.", error);
+                    }
+                }, 250);
+            });
+
+            document.addEventListener("click", function (event) {
+                if (!input.contains(event.target) && !suggestions.contains(event.target)) {
+                    suggestions.style.display = "none";
+                }
+            });
+        });
+    </script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

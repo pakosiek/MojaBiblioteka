@@ -995,7 +995,7 @@ namespace Inzynierka.Controllers
             return Json(new { gatunki, cechy });
         }
         [HttpGet]
-        public async Task<IActionResult> SearchSuggestions(string term)
+        public async Task<IActionResult> SearchSuggestions(string term, string? kategoria = null)
         {
             if (string.IsNullOrWhiteSpace(term) || term.Trim().Length < 2 || term.Length > 100)
             {
@@ -1005,6 +1005,12 @@ namespace Inzynierka.Controllers
             var termLower = term.Trim().ToLowerInvariant();
             var slowaFrazy = termLower.Split(' ', StringSplitOptions.RemoveEmptyEntries);
             var zasoby = await _indeksWyszukiwania.PobierzZasobyAsync();
+            if (!string.IsNullOrWhiteSpace(kategoria))
+            {
+                zasoby = zasoby
+                    .Where(z => string.Equals(z.Kategoria, kategoria.Trim(), StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+            }
 
             var najlepszeWyniki = zasoby
                 .Select(z => new {

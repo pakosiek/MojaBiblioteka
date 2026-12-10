@@ -15,6 +15,40 @@ namespace Inzynierka.Controllers
             "GRA", "FILM", "SERIAL", "KSIAZKA", "MUZYKA"
         };
 
+        // Wyświetla wspólne wyniki wyszukiwania z wszystkich publicznych kategorii.
+        [HttpGet]
+        public async Task<IActionResult> Global(string szukanaFraza)
+        {
+            var fraza = szukanaFraza?.Trim();
+            ViewBag.SzukanaFraza = fraza;
+
+            var wyniki = new List<ZasobRankingViewModel>();
+            if (!string.IsNullOrWhiteSpace(fraza))
+            {
+                var zasoby = await _context.ZasobyCyfrowe
+                    .AsNoTracking()
+                    .Include(z => z.Kategoria)
+                    .Include(z => z.GatunkiZasobu).ThenInclude(gz => gz.Gatunek)
+                    .Include(z => z.CechyZasobu).ThenInclude(cz => cz.CechaKategorii)
+                    .Include(z => z.Oceny)
+                    .Where(z => z.Status == StatusZasobu.Zatwierdzony &&
+                        (z.Tytul.Contains(fraza) ||
+                         (z.TytulyAlternatywne != null && z.TytulyAlternatywne.Contains(fraza))))
+                    .OrderBy(z => z.Tytul)
+                    .Take(100)
+                    .ToListAsync();
+
+                wyniki = zasoby.Select(z => new ZasobRankingViewModel
+                {
+                    Zasob = z,
+                    SredniaOcena = z.Oceny.Where(o => o.Wartosc > 0).Average(o => (double?)o.Wartosc) ?? 0,
+                    LiczbaGlosow = z.Oceny.Count(o => o.Wartosc > 0)
+                }).ToList();
+            }
+
+            return View(wyniki);
+        }
+
         private readonly ApplicationDbContext _context;
 
         public KatalogController(ApplicationDbContext context)
